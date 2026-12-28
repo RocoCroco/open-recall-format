@@ -202,6 +202,26 @@ describe('RappelConso (France)', () => {
     expect(veal.remedies).toEqual(['refund']);
   });
 
+  it('keeps French numeric lot intervals as ranges, separate from the date mark', () => {
+    const bread = byId(list(), 'fr-rappelconso:2025-02-0218');
+    expect(bread.products[0]!.identification[0]).toMatchObject({
+      gtins: ['3760049736168'],
+      lots: [{ from: '25006', to: '25031' }],
+    });
+    const herring = byId(list(), 'fr-rappelconso:2026-06-0078');
+    expect(herring.products[0]!.identification[0]).toMatchObject({
+      gtins: ['3302980040012'],
+      lots: [{ from: '2532508001', to: '2532508005' }],
+      date_mark: { kind: 'best_before', from: '2026-10-30', to: '2026-10-30' },
+    });
+  });
+
+  it('does not promote a serial interval under an invalid GTIN to a numeric lot range', () => {
+    const trimmer = byId(list(), 'fr-rappelconso:2023-01-0118');
+    const selectors = trimmer.products[0]!.identification;
+    expect(selectors.flatMap((s) => s.lots ?? []).some((lot) => typeof lot !== 'string')).toBe(false);
+  });
+
   it('splits "26265 et 26266" into two lots and keeps the date range', () => {
     const sausages = byId(list(), 'fr-rappelconso:2026-10-0019');
     expect(sausages.products[0]!.identification[0]).toMatchObject({

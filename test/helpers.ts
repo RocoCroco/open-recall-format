@@ -24,7 +24,7 @@ export function safetyGateFixtures(): string {
 
 /** Every RappelConso fixture, as one array of rows. */
 export function rappelConsoFixtures(): string {
-  const rows = ['food.json', 'food-allergen.json', 'non-food.json'].flatMap(
+  const rows = ['food.json', 'food-allergen.json', 'non-food.json', 'lot-ranges.json'].flatMap(
     (f) => (JSON.parse(fixture(join('rappelconso', f))) as { results: unknown[] }).results,
   );
   return JSON.stringify(rows);
