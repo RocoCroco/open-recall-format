@@ -89,6 +89,26 @@ describe('checkItem: food by barcode, lot and date', () => {
     expect(checkItem(veal(), { gtin: '03245414264410', lot: '73728848', date_mark: '2026-10-07' }).status).toBe('affected');
   });
 
+  it('includes both ends and the interior of a French lot range, not its neighbours', () => {
+    const bread = byId(convert('rappelconso', rappelConsoFixtures(), RETRIEVED), 'fr-rappelconso:2025-02-0218');
+    const gtin = '3760049736168';
+    const status = (lot: string) => checkItem(bread, { gtin, lot }).status;
+    expect(status('25005')).toBe('not_affected');
+    expect(status('25006')).toBe('affected');
+    expect(status('25018')).toBe('affected');
+    expect(status('25031')).toBe('affected');
+    expect(status('25032')).toBe('not_affected');
+    expect(checkItem(bread, { gtin })).toMatchObject({ status: 'possibly_affected', ask: ['lot'] });
+  });
+
+  it('still requires the right date when the lot is inside a range', () => {
+    const herring = byId(convert('rappelconso', rappelConsoFixtures(), RETRIEVED), 'fr-rappelconso:2026-06-0078');
+    const item = { gtin: '3302980040012', lot: '2532508003' };
+    expect(checkItem(herring, { ...item, date_mark: '2026-10-30' }).status).toBe('affected');
+    expect(checkItem(herring, { ...item, date_mark: '2026-10-31' }).status).toBe('not_affected');
+    expect(checkItem(herring, item)).toMatchObject({ status: 'possibly_affected', ask: ['date_mark'] });
+  });
+
   it('lot codes printed with a prefix still match', () => {
     const sardines = byId(convert('rappelconso', rappelConsoFixtures(), RETRIEVED), 'fr-rappelconso:2026-09-0236');
     expect(checkItem(sardines, { gtin: '3245412542831', lot: 'L26/2194', date_mark: '2031-06-30' }).status).toBe('affected');

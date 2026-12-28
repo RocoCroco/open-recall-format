@@ -109,6 +109,10 @@ Scope: always `unknown` (the file has no identifiers).
 | `distributeurs`, `zone_geographique_de_vente`, commercialisation dates | `products[].sold` |
 | `numero_contact`, `informations_complementaires_publiques` | `contact` |
 
+A whole lot field such as "25006 au 25031" or "2532508001 à 2532508005" becomes an inclusive numeric
+range when the bounds are ascending and equally wide and the accompanying GTIN is plain digits with a
+valid check digit. This rule does not infer a range from hyphenated codes, slash-separated dates or prose.
+
 Scope: `listed_units`, unless a GTIN is a placeholder or the lot field holds free text or sizes, then `unknown`.
 
 ### UK OPSS (GOV.UK)

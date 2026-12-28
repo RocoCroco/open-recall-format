@@ -61,10 +61,21 @@ function parseLots(text: string): { lots?: string[]; allLots: boolean; note?: st
   return { lots: tokens, allLots: false };
 }
 
+// An inclusive lot interval is not a single literal: that loses every interior code.
+// Some lot cells describe other identifiers (e.g. serial numbers in 2023-01-0118).
+// Limit this inference to plain ascending ranges tied to a GTIN with a valid check digit.
+function numericLotRange(gtin: string, lot: string): { from: string; to: string } | undefined {
+  const [, from, to] = /^(\d+) (?:à|au) (\d+)$/i.exec(lot) ?? [];
+  if (!from || !to || from.length !== to.length || from >= to) return undefined;
+  const sum = [...gtin].reverse().reduce((n, d, i) => n + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
+  return sum % 10 === 0 ? { from, to } : undefined;
+}
+
 function parseEntry(entry: string): Entry {
   const [gtinRaw = '', lotRaw = '', kindRaw = '', fromRaw = '', toRaw = ''] = entry.split('$').map(clean);
   const gtin = gtinRaw.replace(/\D/g, '');
   const validGtin = /^(\d{8}|\d{12,14})$/.test(gtin) && !/^0+$/.test(gtin);
+  const range = validGtin && gtinRaw === gtin ? numericLotRange(gtin, lotRaw) : undefined;
   const parsed = parseLots(lotRaw);
   // Values with a capacity or size unit ("200/300/350/400ah") describe the product, they are not lot codes.
   const unitLike = Boolean(parsed.lots?.some((l) => /\d\s*(ah|mah|v|w|kg|g|ml|l|cm|mm)$/i.test(l)));
@@ -74,7 +85,7 @@ function parseEntry(entry: string): Entry {
   const to = /^\d{4}-\d{2}-\d{2}$/.test(toRaw) ? toRaw : from;
   const selector: UnitSelector = {
     gtins: validGtin ? [gtin] : undefined,
-    lots: allLots ? undefined : lots,
+    lots: range ? [range] : allLots ? undefined : lots,
     date_mark: kind && from ? { kind, from, to } : undefined,
     basis: 'structured',
     note: note ? `Lot field: ${note}` : undefined,
